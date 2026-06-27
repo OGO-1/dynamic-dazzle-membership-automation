@@ -1,0 +1,553 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "1af469e3-c43f-4453-9e96-9daddbcd463c",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fe166b57-257b-4862-aea4-abe2d5dafc1e",
+      "name": "Webhook",
+      "webhookId": "1af469e3-c43f-4453-9e96-9daddbcd463c"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "DYNAMIC DAZZLE",
+          "cachedResultUrl": "https://airtable.com/appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "Enrollment List",
+          "cachedResultUrl": "https://airtable.com/appXXXXXXXXXXXXXX/tblXXXXXXXXXXXXXX"
+        },
+        "filterByFormula": "={Email Address} = '{{ $json.body.submission.questions[1].value }}'",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "f03639fa-6876-4588-bef9-2b85d091b918",
+      "name": "Search records",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "REDACTED_CREDENTIAL_ID",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f5c84a8e-3c54-45dd-90b9-1947ce04d135",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "8bc75ec3-1718-41d2-9d39-4a88d92b21d2",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "const questions = $('Webhook').first().json.body.submission.questions;\n\nconst plan = questions[3].value;\nconst today = new Date();\nlet endDate = new Date(today);\n\nif (plan === '1 Month') {\n  endDate.setMonth(endDate.getMonth() + 1);\n} else if (plan === '2 Months') {\n  endDate.setMonth(endDate.getMonth() + 2);\n} else if (plan === '3 Months') {\n  endDate.setMonth(endDate.getMonth() + 3);\n}\n\nconst format = (date) => date.toISOString().split('T')[0];\n\nreturn [{\n  json: {\n    memberName: questions[0].value,\n    email: questions[1].value,\n    phone: questions[2].value,\n    plan: questions[3].value,\n    amountPaid: questions[4].value,\n    paymentRef: questions[5].value,\n    dateOfPayment: questions[6].value,\n    newStartDate: format(today),\n    newEndDate: format(endDate),\n    memberRecordId: $('Search records').first().json.id\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        -16
+      ],
+      "id": "7522c8bc-fdf5-4d9b-9fbd-aabe8649c97b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "DYNAMIC DAZZLE",
+          "cachedResultUrl": "https://airtable.com/appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "Enrollment List",
+          "cachedResultUrl": "https://airtable.com/appXXXXXXXXXXXXXX/tblXXXXXXXXXXXXXX"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Subscription": "={{ $json.plan }}",
+            "Start Date": "={{ $json.newStartDate }}",
+            "End Date": "={{ $json.newEndDate }}",
+            "id": "={{ $json.memberRecordId }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Profile Picture",
+              "displayName": "Profile Picture",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Email Address",
+              "displayName": "Email Address",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Phone Number",
+              "displayName": "Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Subscription",
+              "displayName": "Subscription",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Start Date",
+              "displayName": "Start Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "End Date",
+              "displayName": "End Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        -16
+      ],
+      "id": "e04d4651-d45f-49cf-8c5a-025d135c297e",
+      "name": "Update record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "REDACTED_CREDENTIAL_ID",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "DYNAMIC DAZZLE",
+          "cachedResultUrl": "https://airtable.com/appXXXXXXXXXXXXXX"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblYYYYYYYYYYYYYY",
+          "mode": "list",
+          "cachedResultName": "Renewal List",
+          "cachedResultUrl": "https://airtable.com/appXXXXXXXXXXXXXX/tblYYYYYYYYYYYYYY"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Renewal Status": "Completed",
+            "New End Date": "={{ $('Code in JavaScript').item.json.newEndDate }}",
+            "New Start Date": "={{ $('Code in JavaScript').item.json.newStartDate }}",
+            "Date of Payment": "={{ $('Code in JavaScript').item.json.dateOfPayment }}",
+            "Payment Reference": "={{ $('Code in JavaScript').item.json.paymentRef }}",
+            "Amount Paid": "={{ $('Code in JavaScript').item.json.amountPaid }}",
+            "Subscription": "={{ $('Code in JavaScript').item.json.plan }}",
+            "Phone Number": "={{ $('Code in JavaScript').item.json.phone }}",
+            "Email Address": "={{ $('Code in JavaScript').item.json.email }}",
+            "Full Name": "={{ $('Code in JavaScript').item.json.memberName }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email Address",
+              "displayName": "Email Address",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Phone Number",
+              "displayName": "Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Subscription",
+              "displayName": "Subscription",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Amount Paid",
+              "displayName": "Amount Paid",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Payment Reference",
+              "displayName": "Payment Reference",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Date of Payment",
+              "displayName": "Date of Payment",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "New Start Date",
+              "displayName": "New Start Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "New End Date",
+              "displayName": "New End Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Renewal Status",
+              "displayName": "Renewal Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Completed",
+                  "value": "Completed"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        -16
+      ],
+      "id": "f658b9d9-d5d6-4a14-8c9b-9f78730c8c00",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "REDACTED_CREDENTIAL_ID",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.fields['Email Address'] }}",
+        "subject": "✅ Subscription Renewed - Comfort Gym & Fitness",
+        "message": "=<!DOCTYPE html> <html> <body style=\"margin:0; padding:0; background-color:#f4f4f4; font-family: Arial, sans-serif;\">    <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#f4f4f4; padding: 30px 0;\">     <tr>       <td align=\"center\">         <table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#ffffff; border-radius:10px; overflow:hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1);\">                      <!-- HEADER -->           <tr>             <td style=\"background-color:#1a1a2e; padding: 30px; text-align:center;\">               <h1 style=\"color:#ffffff; margin:0; font-size:26px;\">💪 DYNAMIC DAZZLE</h1>               <p style=\"color:#a0a0c0; margin:8px 0 0 0; font-size:14px;\">Comfort Gym & Fitness</p>             </td>           </tr>            <!-- SUCCESS BANNER -->           <tr>             <td style=\"background-color:#28a745; padding: 15px; text-align:center;\">               <h2 style=\"color:#ffffff; margin:0; font-size:18px;\">✅ Subscription Successfully Renewed!</h2>             </td>           </tr>            <!-- GREETING -->           <tr>             <td style=\"padding: 30px 40px 10px 40px;\">               <p style=\"font-size:16px; color:#333333; margin:0;\">                 Hi <strong>{{ $('Code in JavaScript').first().json.memberName }}</strong>,               </p>               <p style=\"font-size:15px; color:#555555; margin:15px 0 0 0;\">                 Great news! Your gym subscription has been successfully renewed. Here are your updated membership details:               </p>             </td>           </tr>            <!-- DETAILS TABLE -->           <tr>             <td style=\"padding: 20px 40px;\">               <table width=\"100%\" cellpadding=\"12\" cellspacing=\"0\" style=\"border-radius:8px; overflow:hidden; border: 1px solid #e0e0e0;\">                                  <tr style=\"background-color:#f8f9fa;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold; width:45%;\">📋 Plan</td>                   <td style=\"font-size:14px; color:#333; font-weight:bold;\">{{ $('Code in JavaScript').first().json.plan }}</td>                 </tr>                 <tr style=\"background-color:#ffffff;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">📅 Start Date</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.newStartDate }}</td>                 </tr>                 <tr style=\"background-color:#f8f9fa;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">📅 End Date</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.newEndDate }}</td>                 </tr>                 <tr style=\"background-color:#ffffff;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">💰 Amount Paid</td>                   <td style=\"font-size:14px; color:#333;\">₦{{ $('Code in JavaScript').first().json.amountPaid }}</td>                 </tr>                 <tr style=\"background-color:#f8f9fa;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">🧾 Payment Ref</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.paymentRef }}</td>                 </tr>                 <tr style=\"background-color:#ffffff;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">📆 Date of Payment</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.dateOfPayment }}</td>                 </tr>                 <tr style=\"background-color:#28a745;\">                   <td style=\"font-size:14px; color:#ffffff; font-weight:bold;\">🔄 Status</td>                   <td style=\"font-size:14px; color:#ffffff; font-weight:bold;\">Active ✅</td>                 </tr>                </table>             </td>           </tr>            <!-- MOTIVATIONAL MESSAGE -->           <tr>             <td style=\"padding: 10px 40px 30px 40px; text-align:center;\">               <p style=\"font-size:15px; color:#555555;\">                 Keep pushing your limits! We're glad to have you as part of the <strong>Dynamic Dazzle</strong> family. 🏋️               </p>             </td>           </tr>            <!-- FOOTER -->           <tr>             <td style=\"background-color:#1a1a2e; padding: 20px 40px; text-align:center;\">               <p style=\"color:#a0a0c0; font-size:13px; margin:0;\">                 © 2026 Comfort Gym & Fitness — Dynamic Dazzle               </p>               <p style=\"color:#a0a0c0; font-size:12px; margin:8px 0 0 0;\">                 This is an automated message. Please do not reply to this email.               </p>             </td>           </tr>          </table>       </td>     </tr>   </table>  </body> </html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        -16
+      ],
+      "id": "66dd6608-0dc2-4c01-9976-7de2e493ff64",
+      "name": "Send a message",
+      "webhookId": "d275153b-2064-4ed0-b5a6-1b38a5c4e45e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REDACTED_CREDENTIAL_ID",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "admin@example.com",
+        "subject": "=🔔 New Renewal - {{ $('Code in JavaScript').first().json.memberName }}",
+        "message": "=<!DOCTYPE html> <html> <body style=\"margin:0; padding:0; background-color:#f4f4f4; font-family: Arial, sans-serif;\">    <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#f4f4f4; padding: 30px 0;\">     <tr>       <td align=\"center\">         <table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#ffffff; border-radius:10px; overflow:hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1);\">            <!-- HEADER -->           <tr>             <td style=\"background-color:#1a1a2e; padding: 30px; text-align:center;\">               <h1 style=\"color:#ffffff; margin:0; font-size:26px;\">💪 DYNAMIC DAZZLE</h1>               <p style=\"color:#a0a0c0; margin:8px 0 0 0; font-size:14px;\">Admin Notification</p>             </td>           </tr>            <!-- ALERT BANNER -->           <tr>             <td style=\"background-color:#fd7e14; padding: 15px; text-align:center;\">               <h2 style=\"color:#ffffff; margin:0; font-size:18px;\">🔔 New Subscription Renewal</h2>             </td>           </tr>            <!-- INTRO -->           <tr>             <td style=\"padding: 30px 40px 10px 40px;\">               <p style=\"font-size:15px; color:#555555; margin:0;\">                 A member has just renewed their subscription. The Airtable record has been updated automatically.               </p>             </td>           </tr>            <!-- MEMBER DETAILS -->           <tr>             <td style=\"padding: 20px 40px;\">               <table width=\"100%\" cellpadding=\"12\" cellspacing=\"0\" style=\"border-radius:8px; overflow:hidden; border: 1px solid #e0e0e0;\">                  <tr style=\"background-color:#1a1a2e;\">                   <td colspan=\"2\" style=\"font-size:14px; color:#ffffff; font-weight:bold; text-align:center;\">                     Member Details                   </td>                 </tr>                 <tr style=\"background-color:#f8f9fa;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold; width:45%;\">👤 Full Name</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.memberName }}</td>                 </tr>                 <tr style=\"background-color:#ffffff;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">📧 Email</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.email }}</td>                 </tr>                 <tr style=\"background-color:#f8f9fa;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">📱 Phone</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.phone }}</td>                 </tr>                 <tr style=\"background-color:#ffffff;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">📋 Plan</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.plan }}</td>                 </tr>                 <tr style=\"background-color:#f8f9fa;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">📅 New Start Date</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.newStartDate }}</td>                 </tr>                 <tr style=\"background-color:#ffffff;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">📅 New End Date</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.newEndDate }}</td>                 </tr>                 <tr style=\"background-color:#f8f9fa;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">💰 Amount Paid</td>                   <td style=\"font-size:14px; color:#333;\">₦{{ $('Code in JavaScript').first().json.amountPaid }}</td>                 </tr>                 <tr style=\"background-color:#ffffff;\">                   <td style=\"font-size:14px; color:#666; font-weight:bold;\">🧾 Payment Ref</td>                   <td style=\"font-size:14px; color:#333;\">{{ $('Code in JavaScript').first().json.paymentRef }}</td>                 </tr>                 <tr style=\"background-color:#28a745;\">                   <td style=\"font-size:14px; color:#ffffff; font-weight:bold;\">🔄 Renewal Status</td>                   <td style=\"font-size:14px; color:#ffffff; font-weight:bold;\">Completed ✅</td>                 </tr>                </table>             </td>           </tr>            <!-- FOOTER -->           <tr>             <td style=\"background-color:#1a1a2e; padding: 20px 40px; text-align:center;\">               <p style=\"color:#a0a0c0; font-size:13px; margin:0;\">                 © 2026 Comfort Gym & Fitness — Dynamic Dazzle               </p>               <p style=\"color:#a0a0c0; font-size:12px; margin:8px 0 0 0;\">                 This is an automated admin notification.               </p>             </td>           </tr>          </table>       </td>     </tr>   </table>  </body> </html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1536,
+        -16
+      ],
+      "id": "0489bd7a-cea4-4464-8e42-9285c652b911",
+      "name": "Send a message1",
+      "webhookId": "d7372a01-20d3-4f04-b29a-8e9b00e37fa3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REDACTED_CREDENTIAL_ID",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Update record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update record": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
